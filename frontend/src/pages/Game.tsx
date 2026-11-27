@@ -511,12 +511,44 @@ const Game = () => {
       }
     });
 
+    const amostrasPing: number[] = [];
+    const TOTAL_AMOSTRAS = 30; // 30 amostras (1 por segundo = 30s de teste)
+
     const pingInterval = setInterval(() => {
-      const start = Date.now();
+      const start = performance.now();
       socket.emit('pingCheck', () => {
-        setLatency(Date.now() - start);
+        const rtt = Number((performance.now() - start).toFixed(2));
+        setLatency(Math.round(rtt));
+
+        if (amostrasPing.length < TOTAL_AMOSTRAS) {
+          amostrasPing.push(rtt);
+
+          const media = (amostrasPing.reduce((a, b) => a + b, 0) / amostrasPing.length).toFixed(2);
+          const min = Math.min(...amostrasPing).toFixed(2);
+          const max = Math.max(...amostrasPing).toFixed(2);
+
+          console.log(
+            `[PING ${amostrasPing.length}/${TOTAL_AMOSTRAS}] Atual: ${rtt} ms | Média: ${media} ms | Mín: ${min} ms | Máx: ${max} ms`
+          );
+
+          if (amostrasPing.length === TOTAL_AMOSTRAS) {
+            console.log('=== RESUMO FINAL DE LATÊNCIA (TCC) ===');
+            console.table({
+              'Amostras': amostrasPing.length,
+              'Média (ms)': Number(media),
+              'Mínimo (ms)': Number(min),
+              'Máximo (ms)': Number(max),
+            });
+          }
+        }
       });
-    }, 2000);
+    }, 1000);
+    // const pingInterval = setInterval(() => {
+    //   const start = Date.now();
+    //   socket.emit('pingCheck', () => {
+    //     setLatency(Date.now() - start);
+    //   });
+    // }, 2000);
 
     return () => {
       clearInterval(pingInterval);
