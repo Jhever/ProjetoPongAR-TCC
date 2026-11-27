@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { UserCircle } from 'lucide-react';
 import { useConfig } from '../context/ConfigContext';
 import TutorialModal from '../components/TutorialModal';
+import { socket } from '../services/socket';
 
 const API_URL = (import.meta as any).env?.VITE_API_URL || '';
 
@@ -20,7 +21,43 @@ const Home = () => {
 
   // Recupera a foto salva nas configurações (emoji ou Base64)
   const avatarFoto = (userData as any)?.foto;
+useEffect(() => {
+    if (!socket.connected) socket.connect();
 
+    const amostrasPing: number[] = [];
+    const TOTAL_AMOSTRAS = 30; // 30 amostras (1 por segundo)
+
+    const pingInterval = setInterval(() => {
+      if (!socket.connected) return;
+      const start = performance.now();
+
+      socket.emit('pingCheck', () => {
+        const rtt = Number((performance.now() - start).toFixed(2));
+        amostrasPing.push(rtt);
+
+        const media = (amostrasPing.reduce((a, b) => a + b, 0) / amostrasPing.length).toFixed(2);
+        const min = Math.min(...amostrasPing).toFixed(2);
+        const max = Math.max(...amostrasPing).toFixed(2);
+
+        console.log(
+          `[HOME PING ${amostrasPing.length}/${TOTAL_AMOSTRAS}] Atual: ${rtt} ms | Média: ${media} ms | Mín: ${min} ms | Máx: ${max} ms`
+        );
+
+        if (amostrasPing.length >= TOTAL_AMOSTRAS) {
+          clearInterval(pingInterval);
+          console.log('=== RESUMO FINAL DE LATÊNCIA - HOME (TCC) ===');
+          console.table({
+            'Amostras': amostrasPing.length,
+            'Média (ms)': Number(media),
+            'Mínimo (ms)': Number(min),
+            'Máximo (ms)': Number(max),
+          });
+        }
+      });
+    }, 1000);
+
+    return () => clearInterval(pingInterval);
+  }, []);
   useEffect(() => {
     if (userData?.id) {
       fetch(`${API_URL}/api/usuario/${userData.id}`)
@@ -343,7 +380,7 @@ const Home = () => {
         </div>
 
         <h1 style={styles.title}>
-          PONG AR teste<span style={{ color: theme.text }}>(Realidade Aumentada)</span>
+          PONG AR<span style={{ color: theme.text }}>(Realidade Aumentada)</span>
         </h1>
 
         <button
@@ -419,7 +456,10 @@ const Home = () => {
         </div>
       )}
     </div>
+    
   );
+  
 };
+
 
 export default Home;

@@ -543,6 +543,8 @@ const Game = () => {
         }
       });
     }, 1000);
+
+    
     // const pingInterval = setInterval(() => {
     //   const start = Date.now();
     //   socket.emit('pingCheck', () => {
